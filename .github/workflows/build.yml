@@ -1,0 +1,23 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v5
+        with: { gradle-version: "8.7", cache-disabled: true }
+      - name: Find project and build
+        run: |
+          ZIP=$(find . -iname 'ComPrioZ_source*.zip' | head -1)
+          ROOT=.
+          if [ -n "$ZIP" ]; then unzip -q -o "$ZIP" -d "$RUNNER_TEMP/src"; ROOT="$RUNNER_TEMP/src"; fi
+          SETTINGS=$(find "$ROOT" -name settings.gradle.kts | head -1)
+          if [ -z "$SETTINGS" ]; then echo "::error::Upload ComPrioZ_source_v1.0.0.zip to the repository"; exit 1; fi
+          DIR=$(dirname "$SETTINGS")
+          gradle -p "$DIR" assembleDebug --stacktrace
+          mkdir -p out && cp "$DIR/app/build/outputs/apk/debug/app-debug.apk" out/ComPrioZ_Debug.apk
+      - uses: actions/upload-artifact@v6
+        with: { name: ComPrioZ_Debug, path: out/ComPrioZ_Debug.apk }
